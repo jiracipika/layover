@@ -143,9 +143,20 @@ export async function GET(req: Request) {
   if (cached) return NextResponse.json(cached);
 
   let res: Response;
+  const target = new URL(`${ADSBDB_ORIGIN}/v0/callsign/${callsign}`);
+  // Enforced whitelist on the fully-constructed URL: constant origin, fixed path
+  // shape, alphanumeric callsign only. Redirects are refused so the request
+  // cannot be steered away from the whitelisted target.
+  if (
+    target.origin !== ADSBDB_ORIGIN ||
+    !/^\/v0\/callsign\/[A-Z0-9]{2,8}$/.test(target.pathname)
+  ) {
+    return NextResponse.json({ ok: false, error: "Invalid lookup target." }, { status: 500 });
+  }
   try {
-    res = await fetch(`${ADSBDB_ORIGIN}/v0/callsign/${callsign}`, {
+    res = await fetch(target, {
       headers: { accept: "application/json" },
+      redirect: "error",
       signal: AbortSignal.timeout(8_000),
     });
   } catch (err) {
