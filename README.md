@@ -19,6 +19,10 @@ not at the airport.
 - **Screenshot ingest** — drag booking screenshots, a vision model extracts the
   flights, you review field-by-field with confidence indicators, then add. Nothing is
   added silently: the review step is the product.
+- **Flight-number lookup** — type or paste `AC65` (or pick an airline and number):
+  the airline resolves against a bundled 1,180-carrier dataset, the callsign
+  (`ACA65`) is looked up on the free adsbdb service, and origin/destination airports
+  autofill with timezones. Schedule times still come from your booking.
 - **Trip overview** — route chain, total in-air and on-ground time, costs grouped by
   currency, issue panel, per-leg timeline with local times + tz labels.
 - **Export** — `.ics` calendar, JSON backup (per trip or all), print view.
@@ -77,8 +81,9 @@ chain with stopovers, an overnight, and a same-day reverse-timezone arrival.
 
 - Mobile (Expo) sharing `@layover/core`; screenshot ingest from the camera roll
 - Forwarded booking emails → legs (PDF/HTML parsing)
-- Enrichment: real flight-number schedule lookup, per-airport MCT table instead of
-  the 45/90 heuristic, visa/transit requirement hints per nationality
+- Enrichment: scheduled times for looked-up flights (needs a keyed provider such as
+  AviationStack), per-airport MCT table instead of the 45/90 heuristic,
+  visa/transit requirement hints per nationality
 - Cloud sync + share links (v1 is deliberately local-first)
 - Ground-transport legs (train/bus/ferry) so chain breaks can be resolved in-app
 - IATA codes → airline names for display

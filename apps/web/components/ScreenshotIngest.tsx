@@ -2,7 +2,8 @@
 
 import { useEffect, useRef, useState } from "react";
 import type { FlightLeg, NormalizedLeg, ParsedFlightDraft } from "@layover/core";
-import { normalizedToLeg } from "@layover/core";
+import { normalizedToLeg, parseFlightNumber, sharedAirlineIndex } from "@layover/core";
+import { lookupFlight } from "../lib/flightLookup";
 import { AirportPicker } from "./AirportPicker";
 
 const inputCls =
@@ -75,6 +76,38 @@ function ReviewRow({
   const n = result.normalized;
   const leg = buildLeg(result, edits);
   const c = n.confidence;
+  const [lookingUp, setLookingUp] = useState(false);
+  const [lookupMsg, setLookupMsg] = useState<{ tone: "ok" | "err"; text: string } | null>(null);
+  const airlineCode = edits.airline ?? n.airline ?? "";
+  const flightNo = edits.flightNumber ?? n.flightNumber ?? "";
+  const airlineName = airlineCode ? sharedAirlineIndex().get(airlineCode)?.name : undefined;
+
+  const doLookup = async () => {
+    const probe = parseFlightNumber(`${airlineCode}${flightNo}`) ?? parseFlightNumber(flightNo);
+    if (!probe?.airline || !probe.number) {
+      setLookupMsg({ tone: "err", text: "Need an airline code + number, e.g. AC65." });
+      return;
+    }
+    setLookingUp(true);
+    setLookupMsg(null);
+    try {
+      const r = await lookupFlight(`${probe.airline}${probe.number}`);
+      onEdit({
+        origin: r.origin.iata ?? undefined,
+        dest: r.destination.iata ?? undefined,
+        airline: r.airline.iata ?? undefined,
+        flightNumber: probe.number,
+      });
+      setLookupMsg({
+        tone: "ok",
+        text: `${r.callsign} — ${r.airline.name}: ${r.origin.city || r.origin.name} → ${r.destination.city || r.destination.name}`,
+      });
+    } catch (e) {
+      setLookupMsg({ tone: "err", text: e instanceof Error ? e.message : "Lookup failed." });
+    } finally {
+      setLookingUp(false);
+    }
+  };
 
   return (
     <div className="rounded-xl border border-slate-200 p-4">
@@ -113,7 +146,7 @@ function ReviewRow({
       <div className="mt-3 grid grid-cols-2 gap-3 sm:grid-cols-5">
         <label className="block">
           <span className="mb-1 block text-xs text-slate-500">Airline</span>
-          <input value={edits.airline ?? n.airline ?? ""} onChange={(e) => onEdit({ airline: e.target.value })} maxLength={2} className={inputCls} />
+          <input value={edits.airline ?? n.airline ?? ""} onChange={(e) => onEdit({ airline: e.target.value })} maxLength={3} className={inputCls} />
         </label>
         <label className="block">
           <span className="mb-1 block text-xs text-slate-500">Flight no.</span>
@@ -132,6 +165,25 @@ function ReviewRow({
           <input value={edits.bookingRef ?? n.bookingRef ?? ""} onChange={(e) => onEdit({ bookingRef: e.target.value })} className={inputCls} />
         </label>
       </div>
+
+      {flightNo && (
+        <div className="mt-2 flex flex-wrap items-center gap-2">
+          <button
+            type="button"
+            onClick={() => void doLookup()}
+            disabled={lookingUp}
+            className="rounded-lg border border-sky-200 bg-sky-50 px-2.5 py-1 text-xs font-medium text-sky-700 hover:bg-sky-100 disabled:opacity-50"
+          >
+            {lookingUp ? "Looking up…" : "Look up route"}
+          </button>
+          {lookupMsg && (
+            <span className={`text-xs ${lookupMsg.tone === "ok" ? "text-emerald-700" : "text-red-600"}`}>
+              {lookupMsg.text}
+            </span>
+          )}
+          {airlineName && <span className="text-xs text-slate-500">{airlineName}</span>}
+        </div>
+      )}
 
       <div className="mt-3 flex items-center justify-end gap-3">
         {!leg && <span className="text-xs text-red-500">Needs origin, destination, date and time before adding.</span>}

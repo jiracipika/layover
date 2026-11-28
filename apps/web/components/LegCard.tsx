@@ -7,6 +7,7 @@ import {
   legArrUtc,
   legDepUtc,
   legDurationMinutes,
+  sharedAirlineIndex,
   tzAbbrev,
   type AirportIndex,
 } from "@layover/core";
@@ -49,6 +50,7 @@ export function LegCard({
   }
 
   const flight = `${leg.airline ?? ""}${leg.flightNumber ? ` ${leg.flightNumber}` : ""}`.trim();
+  const airlineName = leg.airline ? sharedAirlineIndex().get(leg.airline)?.name : undefined;
 
   return (
     <div className="print-card rounded-2xl border border-slate-200 bg-white p-4 shadow-sm">
@@ -56,6 +58,7 @@ export function LegCard({
         <span className="rounded-md bg-sky-100 px-2 py-0.5 text-xs font-semibold text-sky-800">
           {flight || "Flight"}
         </span>
+        {airlineName && <span className="text-xs text-slate-500">{airlineName}</span>}
         <span className="rounded-md bg-slate-100 px-2 py-0.5 text-xs text-slate-500">
           {SOURCE_LABEL[leg.source]}
         </span>

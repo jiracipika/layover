@@ -2,7 +2,9 @@
 
 import { useState } from "react";
 import type { FlightLeg } from "@layover/core";
-import { cryptoRandomId, sharedAirportIndex } from "@layover/core";
+import { cryptoRandomId, parseFlightNumber, sharedAirlineIndex, sharedAirportIndex } from "@layover/core";
+import { lookupFlight } from "../lib/flightLookup";
+import { AirlinePicker } from "./AirlinePicker";
 import { AirportPicker } from "./AirportPicker";
 
 const inputCls =
@@ -41,6 +43,28 @@ export function FlightForm({
   const [seat, setSeat] = useState(initial?.seat ?? "");
   const [terminal, setTerminal] = useState(initial?.terminal ?? "");
   const [errors, setErrors] = useState<string[]>([]);
+  const [lookingUp, setLookingUp] = useState(false);
+  const [lookupMsg, setLookupMsg] = useState<{ tone: "ok" | "err"; text: string } | null>(null);
+
+  const lookupRoute = async () => {
+    if (!airline || !flightNumber) return;
+    setLookingUp(true);
+    setLookupMsg(null);
+    try {
+      const r = await lookupFlight(`${airline}${flightNumber}`);
+      setOrigin(r.origin.iata ?? "");
+      setDest(r.destination.iata ?? "");
+      if (r.airline.iata) setAirline(r.airline.iata);
+      setLookupMsg({
+        tone: "ok",
+        text: `${r.callsign} — ${r.airline.name}: ${r.origin.city || r.origin.name} → ${r.destination.city || r.destination.name}. Schedule times are not included - add them from your booking.`,
+      });
+    } catch (e) {
+      setLookupMsg({ tone: "err", text: e instanceof Error ? e.message : "Lookup failed." });
+    } finally {
+      setLookingUp(false);
+    }
+  };
 
   const submit = () => {
     const errs: string[] = [];
@@ -82,6 +106,24 @@ export function FlightForm({
         <AirportPicker label="To" value={dest} onChange={setDest} />
       </div>
 
+      {airline && flightNumber && (
+        <div className="flex flex-wrap items-center gap-3">
+          <button
+            type="button"
+            onClick={() => void lookupRoute()}
+            disabled={lookingUp}
+            className="rounded-lg border border-sky-200 bg-sky-50 px-3 py-1.5 text-sm font-medium text-sky-700 hover:bg-sky-100 disabled:opacity-50"
+          >
+            {lookingUp ? "Looking up route…" : `Look up route for ${airline}${flightNumber}`}
+          </button>
+          {lookupMsg && (
+            <span className={`text-xs ${lookupMsg.tone === "ok" ? "text-emerald-700" : "text-red-600"}`}>
+              {lookupMsg.text}
+            </span>
+          )}
+        </div>
+      )}
+
       <div className="grid grid-cols-1 gap-4 sm:grid-cols-2">
         <div className="grid grid-cols-2 gap-2">
           <Field label="Departs (local)">
@@ -102,11 +144,25 @@ export function FlightForm({
       </div>
 
       <div className="grid grid-cols-2 gap-4 sm:grid-cols-4">
-        <Field label="Airline code">
-          <input value={airline} onChange={(e) => setAirline(e.target.value)} placeholder="AC" maxLength={2} className={inputCls} />
-        </Field>
+        <AirlinePicker value={airline} onChange={setAirline} />
         <Field label="Flight no.">
-          <input value={flightNumber} onChange={(e) => setFlightNumber(e.target.value)} placeholder="65" className={inputCls} />
+          <input
+            value={flightNumber}
+            onChange={(e) => setFlightNumber(e.target.value)}
+            onBlur={() => {
+              // Accept a full "AC65" pasted into the number field
+              const parsed = parseFlightNumber(flightNumber);
+              if (parsed?.airline) {
+                const al = sharedAirlineIndex().get(parsed.airline);
+                if (al) {
+                  setAirline(al.iata ?? parsed.airline);
+                  setFlightNumber(parsed.number ?? "");
+                }
+              }
+            }}
+            placeholder="65"
+            className={inputCls}
+          />
         </Field>
         <Field label="Price">
           <input value={price} onChange={(e) => setPrice(e.target.value)} inputMode="decimal" placeholder="1250" className={inputCls} />
