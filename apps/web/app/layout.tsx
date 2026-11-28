@@ -1,5 +1,13 @@
 import type { Metadata } from "next";
+import { Barlow_Condensed } from "next/font/google";
 import "./globals.css";
+
+const barlow = Barlow_Condensed({
+  subsets: ["latin"],
+  weight: ["500", "600", "700"],
+  variable: "--font-barlow",
+  display: "swap",
+});
 
 export const metadata: Metadata = {
   title: "Layover - multi-flight trip planner",
@@ -9,8 +17,11 @@ export const metadata: Metadata = {
 
 export default function RootLayout({ children }: { children: React.ReactNode }) {
   return (
-    <html lang="en">
-      <body className="min-h-screen bg-slate-50 text-slate-900 antialiased">{children}</body>
+    <html lang="en" className={barlow.variable}>
+      <body className="min-h-screen bg-paper font-sans text-ink antialiased">
+        <div className="no-print airmail h-2" aria-hidden />
+        {children}
+      </body>
     </html>
   );
 }

@@ -24,7 +24,7 @@ export function AirlinePicker({
 
   return (
     <label className="relative block">
-      <span className="mb-1 block text-xs font-medium uppercase tracking-wide text-slate-500">Airline</span>
+      <span className="field-label">Airline</span>
       <input
         value={display}
         placeholder="Code or name — e.g. AC or Air Canada"
@@ -37,10 +37,10 @@ export function AirlinePicker({
           setQuery(e.target.value);
           setOpen(true);
         }}
-        className="w-full rounded-lg border border-slate-300 px-3 py-2 text-sm outline-none focus:border-sky-500 focus:ring-2 focus:ring-sky-100"
+        className="field"
       />
       {open && results.length > 0 && (
-        <ul className="absolute z-10 mt-1 max-h-60 w-72 overflow-auto rounded-lg border border-slate-200 bg-white py-1 shadow-lg">
+        <ul className="dropdown">
           {results.map((a) => (
             <li key={`${a.iata ?? a.icao}`}>
               <button
@@ -50,10 +50,10 @@ export function AirlinePicker({
                   onChange(a.iata ?? a.icao ?? "");
                   setOpen(false);
                 }}
-                className="block w-full px-3 py-1.5 text-left text-sm hover:bg-sky-50"
+                className="block w-full px-3 py-1.5 text-left text-sm hover:bg-cream"
               >
                 <span className="font-medium">{a.iata ?? "?"}</span> — {a.name}
-                <span className="block text-xs text-slate-500">{a.country}</span>
+                <span className="block text-xs text-ink-soft">{a.country}</span>
               </button>
             </li>
           ))}

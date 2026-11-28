@@ -1,14 +1,15 @@
 "use client";
 
 import Link from "next/link";
-import { useEffect, useRef, useState } from "react";
+import { useEffect, useRef, useState, type CSSProperties } from "react";
 import type { Trip } from "@layover/core";
 import { downloadFile, useTrips } from "../lib/store";
 import { sampleLegs } from "../lib/sample";
+import { Hero } from "../components/Hero";
 
 function routeChain(trip: Trip): string {
   const chain = [trip.legs[0]?.originIata, ...trip.legs.map((l) => l.destIata)].filter(Boolean);
-  return chain.join(" → ") || "No flights yet";
+  return chain.join(" > ") || "No flights yet";
 }
 
 export default function HomePage() {
@@ -18,10 +19,6 @@ export default function HomePage() {
   const fileRef = useRef<HTMLInputElement>(null);
 
   useEffect(() => setMounted(true), []);
-
-  if (!mounted) {
-    return <div className="mx-auto max-w-3xl px-6 py-16 text-slate-400">Loading trips…</div>;
-  }
 
   const createAndOpen = (name: string) => {
     const trip = store.createTrip(name);
@@ -46,103 +43,117 @@ export default function HomePage() {
   };
 
   return (
-    <main className="mx-auto max-w-3xl px-6 py-12">
-      <header className="mb-10">
-        <h1 className="text-4xl font-bold tracking-tight">
-          Layover<span className="text-sky-500">.</span>
-        </h1>
-        <p className="mt-2 text-slate-600">
-          Multi-ticket trips, planned as one chain. Paste booking screenshots, get legs, layover math,
-          and warnings — no spreadsheet required.
-        </p>
-      </header>
+    <main>
+      <Hero />
 
-      <section className="rounded-2xl border border-slate-200 bg-white p-5 shadow-sm">
-        <form
-          className="flex gap-2"
-          onSubmit={(e) => {
-            e.preventDefault();
-            if (!title.trim()) return;
-            createAndOpen(title);
-            setTitle("");
-          }}
-        >
-          <input
-            value={title}
-            onChange={(e) => setTitle(e.target.value)}
-            placeholder="New trip name — e.g. Korea + Japan"
-            className="flex-1 rounded-lg border border-slate-300 px-3 py-2 text-sm outline-none focus:border-sky-500 focus:ring-2 focus:ring-sky-100"
-          />
-          <button
-            type="submit"
-            className="rounded-lg bg-sky-600 px-4 py-2 text-sm font-medium text-white hover:bg-sky-700"
-          >
-            Create trip
-          </button>
-        </form>
-        <div className="mt-3 flex flex-wrap gap-3 text-sm">
-          <button onClick={createSample} className="text-sky-600 hover:underline">
-            Load sample trip (YYZ → ICN → KIX → YYZ)
-          </button>
-          <button onClick={() => fileRef.current?.click()} className="text-slate-500 hover:underline">
-            Import JSON backup
-          </button>
-          {store.trips.length > 0 && (
-            <button
-              onClick={() =>
-                downloadFile("layover-backup.json", JSON.stringify(store.trips, null, 2), "application/json")
-              }
-              className="text-slate-500 hover:underline"
-            >
-              Export all trips
-            </button>
-          )}
-          <input
-            ref={fileRef}
-            type="file"
-            accept="application/json"
-            className="hidden"
-            onChange={(e) => {
-              const f = e.target.files?.[0];
-              if (f) void importJson(f);
-              e.target.value = "";
+      <div className="relative mx-auto max-w-3xl px-6 pb-20">
+        {/* The new-trip ticket straddles the sky and the paper. */}
+        <section className="ticket -mt-16 p-5 sm:p-6">
+          <h2 className="font-display text-3xl font-bold leading-none">Start a trip</h2>
+          <form
+            className="mt-4 flex flex-col gap-2 sm:flex-row"
+            onSubmit={(e) => {
+              e.preventDefault();
+              if (!title.trim()) return;
+              createAndOpen(title);
+              setTitle("");
             }}
-          />
-        </div>
-      </section>
+          >
+            <input
+              value={title}
+              onChange={(e) => setTitle(e.target.value)}
+              placeholder="New trip name - e.g. Korea + Japan"
+              aria-label="New trip name"
+              className="field sm:flex-1"
+            />
+            <button type="submit" className="btn btn-primary sm:px-5">
+              Create trip
+            </button>
+          </form>
 
-      <section className="mt-8">
-        <h2 className="mb-3 text-sm font-semibold uppercase tracking-wide text-slate-500">
-          Your trips
-        </h2>
-        {store.trips.length === 0 ? (
-          <p className="rounded-2xl border border-dashed border-slate-300 bg-white/50 p-8 text-center text-slate-500">
-            No trips yet. Create one above, or load the sample to see how layovers and warnings work.
-          </p>
-        ) : (
-          <ul className="space-y-3">
-            {store.trips.map((t) => (
-              <li key={t.id} className="print-card flex items-center justify-between rounded-2xl border border-slate-200 bg-white p-4 shadow-sm">
-                <Link href={`/t/${t.id}`} className="group min-w-0 flex-1">
-                  <div className="font-medium group-hover:text-sky-700">{t.title}</div>
-                  <div className="mt-1 truncate text-sm text-slate-500">
-                    {routeChain(t)} · {t.legs.length} flight{t.legs.length === 1 ? "" : "s"}
-                  </div>
-                </Link>
+          {mounted && (
+            <div className="mt-4 flex flex-wrap gap-x-2 gap-y-1 text-sm">
+              <button onClick={createSample} className="btn-ghost">
+                Load sample trip (YYZ &gt; ICN &gt; KIX &gt; YYZ)
+              </button>
+              <button onClick={() => fileRef.current?.click()} className="btn-ghost">
+                Import JSON backup
+              </button>
+              {store.trips.length > 0 && (
                 <button
-                  onClick={() => {
-                    if (confirm(`Delete trip "${t.title}"?`)) store.deleteTrip(t.id);
-                  }}
-                  className="no-print ml-3 rounded-lg px-2 py-1 text-sm text-slate-400 hover:bg-red-50 hover:text-red-600"
-                  aria-label={`Delete ${t.title}`}
+                  onClick={() =>
+                    downloadFile(
+                      "layover-backup.json",
+                      JSON.stringify(store.trips, null, 2),
+                      "application/json",
+                    )
+                  }
+                  className="btn-ghost"
                 >
-                  Delete
+                  Export all trips
                 </button>
-              </li>
-            ))}
-          </ul>
-        )}
-      </section>
+              )}
+              <input
+                ref={fileRef}
+                type="file"
+                accept="application/json"
+                className="hidden"
+                onChange={(e) => {
+                  const f = e.target.files?.[0];
+                  if (f) void importJson(f);
+                  e.target.value = "";
+                }}
+              />
+            </div>
+          )}
+        </section>
+
+        <section className="mt-10">
+          <h2 className="mb-3 font-display text-3xl font-bold leading-none">Your trips</h2>
+          {!mounted ? (
+            <p className="text-ink-soft">Loading trips...</p>
+          ) : store.trips.length === 0 ? (
+            <p className="rounded-lg border-2 border-dashed border-line bg-card p-8 text-center text-ink-soft">
+              No trips yet. Create one above, or load the sample to see how layovers and warnings work.
+            </p>
+          ) : (
+            <ul className="space-y-4">
+              {store.trips.map((t, i) => (
+                <li
+                  key={t.id}
+                  className="print-card ticket ticket-in overflow-hidden"
+                  style={{ "--i": String(i) } as CSSProperties}
+                >
+                  <Link href={`/t/${t.id}`} className="flex min-w-0 flex-1 items-stretch no-underline">
+                    <span className="airmail w-3 shrink-0" aria-hidden />
+                    <span className="min-w-0 flex-1 px-4 py-4">
+                      <span className="block font-display text-2xl font-bold leading-tight text-ink">
+                        {t.title}
+                      </span>
+                      <span className="mt-1 block truncate text-sm text-ink-soft">
+                        <span className="font-mono text-ink">{routeChain(t)}</span> · {t.legs.length}{" "}
+                        flight{t.legs.length === 1 ? "" : "s"}
+                      </span>
+                    </span>
+                    <span className="self-center pr-3 font-display text-2xl font-bold text-crimson sm:pr-4" aria-hidden>
+                      ›
+                    </span>
+                  </Link>
+                  <button
+                    onClick={() => {
+                      if (confirm(`Delete trip "${t.title}"?`)) store.deleteTrip(t.id);
+                    }}
+                    className="no-print btn-ghost m-3 shrink-0 self-center hover:!bg-crimson hover:!text-paper"
+                    aria-label={`Delete ${t.title}`}
+                  >
+                    Delete
+                  </button>
+                </li>
+              ))}
+            </ul>
+          )}
+        </section>
+      </div>
     </main>
   );
 }

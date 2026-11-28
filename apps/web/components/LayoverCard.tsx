@@ -3,14 +3,15 @@
 import type { FlightLeg, Layover, LayoverWarningKind } from "@layover/core";
 import { formatDuration, formatLocal, legArrUtc, legDepUtc, type AirportIndex } from "@layover/core";
 
+/** Urgent connections get a solid stamp; informational ones an outlined one. */
 const KIND_STYLE: Record<LayoverWarningKind, string> = {
-  impossible: "bg-red-100 text-red-700",
-  tight: "bg-red-100 text-red-700",
-  gap: "bg-red-100 text-red-700",
-  "city-transfer": "bg-amber-100 text-amber-800",
-  overnight: "bg-indigo-100 text-indigo-700",
-  long: "bg-sky-100 text-sky-700",
-  stopover: "bg-violet-100 text-violet-700",
+  impossible: "stamp stamp-alert",
+  tight: "stamp stamp-alert",
+  gap: "stamp stamp-alert",
+  "city-transfer": "stamp stamp-plain text-amber",
+  overnight: "stamp stamp-plain text-ink",
+  long: "stamp stamp-plain text-post",
+  stopover: "stamp stamp-plain text-plum",
 };
 
 const KIND_LABEL: Record<LayoverWarningKind, string> = {
@@ -47,40 +48,34 @@ export function LayoverCard({
     dep = null;
   }
 
+  const bits: string[] = [];
+  if (layover.tzShiftHours !== 0) {
+    bits.push(`clocks ${layover.tzShiftHours > 0 ? "+" : ""}${layover.tzShiftHours}h`);
+  }
+  if (arr && destA) bits.push(`in ${formatLocal(arr, destA.tz)}`);
+  if (dep && originB) bits.push(`out ${formatLocal(dep, originB.tz)}`);
+
   return (
-    <div className="print-card mx-4 rounded-xl border border-dashed border-slate-300 bg-slate-50/80 px-4 py-3">
-      <div className="flex flex-wrap items-center gap-2 text-sm">
-        <span className="font-medium">
-          Layover in {layover.city ?? fromLeg.destIata}
-        </span>
-        <span className="rounded-md bg-white px-2 py-0.5 text-xs font-semibold text-slate-700 ring-1 ring-slate-200">
+    <div className="print-card relative mx-4 py-3 sm:mx-8">
+      {/* Dashed connector spilling out of the tickets above and below. */}
+      <span className="absolute bottom-0 left-1/2 top-0 border-l-2 border-dashed border-ink" aria-hidden />
+      <div className="relative mx-auto w-fit max-w-full rounded-md border border-ink bg-paper px-5 py-3 text-center">
+        <div className="text-xs font-semibold text-ink-soft">Layover in {layover.city ?? fromLeg.destIata}</div>
+        <div className="font-display text-3xl font-bold leading-tight tabular-nums">
           {formatDuration(layover.minutes)}
-        </span>
-        {layover.tzShiftHours !== 0 && (
-          <span className="rounded-md bg-white px-2 py-0.5 text-xs text-slate-600 ring-1 ring-slate-200">
-            clocks {layover.tzShiftHours > 0 ? "+" : ""}
-            {layover.tzShiftHours}h
-          </span>
-        )}
-        {arr && destA && (
-          <span className="text-xs text-slate-500">
-            in {formatLocal(arr, destA.tz)} · out{" "}
-            {dep && originB ? formatLocal(dep, originB.tz) : "—"}
-          </span>
+        </div>
+        {bits.length > 0 && <div className="text-xs text-ink-soft">{bits.join(" · ")}</div>}
+        {layover.warnings.length > 0 && (
+          <ul className="mt-3 space-y-2">
+            {layover.warnings.map((w, i) => (
+              <li key={i} className="flex items-start gap-2 text-left text-xs">
+                <span className={`${KIND_STYLE[w.kind]} shrink-0`}>{KIND_LABEL[w.kind]}</span>
+                <span className="pt-1 text-ink">{w.message}</span>
+              </li>
+            ))}
+          </ul>
         )}
       </div>
-      {layover.warnings.length > 0 && (
-        <ul className="mt-2 space-y-1">
-          {layover.warnings.map((w, i) => (
-            <li key={i} className="flex items-start gap-2 text-xs">
-              <span className={`mt-0.5 rounded px-1.5 py-0.5 font-medium ${KIND_STYLE[w.kind]}`}>
-                {KIND_LABEL[w.kind]}
-              </span>
-              <span className="text-slate-600">{w.message}</span>
-            </li>
-          ))}
-        </ul>
-      )}
     </div>
   );
 }

@@ -7,7 +7,7 @@ import { lookupFlight } from "../lib/flightLookup";
 import { AirportPicker } from "./AirportPicker";
 
 const inputCls =
-  "w-full rounded-lg border border-slate-300 px-2 py-1.5 text-sm outline-none focus:border-sky-500 focus:ring-2 focus:ring-sky-100";
+  "field";
 
 interface ParseResult {
   draft: ParsedFlightDraft;
@@ -29,10 +29,10 @@ interface Edits {
 }
 
 const CONFIDENCE_DOT: Record<string, string> = {
-  exact: "bg-emerald-500",
-  resolved: "bg-sky-500",
-  ambiguous: "bg-amber-500",
-  missing: "bg-red-400",
+  exact: "bg-teal",
+  resolved: "bg-post",
+  ambiguous: "bg-amber",
+  missing: "bg-crimson",
 };
 
 function fileToDataUrl(file: File): Promise<string> {
@@ -59,7 +59,7 @@ function buildLeg(r: ParseResult, e: Edits | undefined): FlightLeg | null {
 }
 
 function Dot({ level }: { level: string }) {
-  return <span className={`inline-block h-2 w-2 rounded-full ${CONFIDENCE_DOT[level] ?? "bg-slate-300"}`} />;
+  return <span className={`inline-block h-2 w-2 rounded-full ${CONFIDENCE_DOT[level] ?? "bg-line"}`} />;
 }
 
 function ReviewRow({
@@ -110,13 +110,13 @@ function ReviewRow({
   };
 
   return (
-    <div className="rounded-xl border border-slate-200 p-4">
-      <div className="mb-3 flex flex-wrap items-center gap-x-4 gap-y-1 text-xs text-slate-500">
+    <div className="rounded-md border border-line bg-paper p-4">
+      <div className="mb-3 flex flex-wrap items-center gap-x-4 gap-y-1 text-xs text-ink-soft">
         <span className="flex items-center gap-1"><Dot level={c.origin} /> route</span>
         <span className="flex items-center gap-1"><Dot level={c.when} /> departure</span>
         <span className="flex items-center gap-1"><Dot level={c.whenArr} /> arrival</span>
         <span className="flex items-center gap-1"><Dot level={c.identity} /> flight no.</span>
-        <span className="text-slate-400">green = read directly, blue = derived, amber = check, red = missing</span>
+        <span className="text-ink-soft">Teal = read directly, blue = derived, amber = check, red = missing</span>
       </div>
 
       <div className="grid grid-cols-1 gap-3 sm:grid-cols-2">
@@ -126,42 +126,42 @@ function ReviewRow({
 
       <div className="mt-3 grid grid-cols-2 gap-3 sm:grid-cols-4">
         <label className="block">
-          <span className="mb-1 block text-xs text-slate-500">Departure date</span>
+          <span className="field-label">Departure date</span>
           <input type="date" value={edits.depDate ?? n.date ?? ""} onChange={(e) => onEdit({ depDate: e.target.value })} className={inputCls} />
         </label>
         <label className="block">
-          <span className="mb-1 block text-xs text-slate-500">Time</span>
+          <span className="field-label">Time</span>
           <input type="time" value={edits.depTime ?? n.time ?? ""} onChange={(e) => onEdit({ depTime: e.target.value })} className={inputCls} />
         </label>
         <label className="block">
-          <span className="mb-1 block text-xs text-slate-500">Arrival date</span>
+          <span className="field-label">Arrival date</span>
           <input type="date" value={edits.arrDate ?? n.arrDate ?? ""} onChange={(e) => onEdit({ arrDate: e.target.value })} className={inputCls} />
         </label>
         <label className="block">
-          <span className="mb-1 block text-xs text-slate-500">Time</span>
+          <span className="field-label">Time</span>
           <input type="time" value={edits.arrTime ?? n.arrTime ?? ""} onChange={(e) => onEdit({ arrTime: e.target.value })} className={inputCls} />
         </label>
       </div>
 
       <div className="mt-3 grid grid-cols-2 gap-3 sm:grid-cols-5">
         <label className="block">
-          <span className="mb-1 block text-xs text-slate-500">Airline</span>
+          <span className="field-label">Airline</span>
           <input value={edits.airline ?? n.airline ?? ""} onChange={(e) => onEdit({ airline: e.target.value })} maxLength={3} className={inputCls} />
         </label>
         <label className="block">
-          <span className="mb-1 block text-xs text-slate-500">Flight no.</span>
+          <span className="field-label">Flight no.</span>
           <input value={edits.flightNumber ?? n.flightNumber ?? ""} onChange={(e) => onEdit({ flightNumber: e.target.value })} className={inputCls} />
         </label>
         <label className="block">
-          <span className="mb-1 block text-xs text-slate-500">Price</span>
+          <span className="field-label">Price</span>
           <input value={edits.price ?? (n.price != null ? String(n.price) : "")} onChange={(e) => onEdit({ price: e.target.value })} inputMode="decimal" className={inputCls} />
         </label>
         <label className="block">
-          <span className="mb-1 block text-xs text-slate-500">Currency</span>
+          <span className="field-label">Currency</span>
           <input value={edits.currency ?? n.currency ?? ""} onChange={(e) => onEdit({ currency: e.target.value })} maxLength={3} className={inputCls} />
         </label>
         <label className="block">
-          <span className="mb-1 block text-xs text-slate-500">Booking ref</span>
+          <span className="field-label">Booking ref</span>
           <input value={edits.bookingRef ?? n.bookingRef ?? ""} onChange={(e) => onEdit({ bookingRef: e.target.value })} className={inputCls} />
         </label>
       </div>
@@ -172,25 +172,25 @@ function ReviewRow({
             type="button"
             onClick={() => void doLookup()}
             disabled={lookingUp}
-            className="rounded-lg border border-sky-200 bg-sky-50 px-2.5 py-1 text-xs font-medium text-sky-700 hover:bg-sky-100 disabled:opacity-50"
+            className="btn"
           >
             {lookingUp ? "Looking up…" : "Look up route"}
           </button>
           {lookupMsg && (
-            <span className={`text-xs ${lookupMsg.tone === "ok" ? "text-emerald-700" : "text-red-600"}`}>
+            <span className={`text-xs ${lookupMsg.tone === "ok" ? "text-teal" : "text-crimson"}`}>
               {lookupMsg.text}
             </span>
           )}
-          {airlineName && <span className="text-xs text-slate-500">{airlineName}</span>}
+          {airlineName && <span className="text-xs text-ink-soft">{airlineName}</span>}
         </div>
       )}
 
       <div className="mt-3 flex items-center justify-end gap-3">
-        {!leg && <span className="text-xs text-red-500">Needs origin, destination, date and time before adding.</span>}
+        {!leg && <span className="text-xs text-crimson">Needs origin, destination, date and time before adding.</span>}
         <button
           onClick={onAdd}
           disabled={!leg}
-          className="rounded-lg bg-sky-600 px-3 py-1.5 text-sm font-medium text-white hover:bg-sky-700 disabled:cursor-not-allowed disabled:opacity-40"
+          className="btn btn-primary"
         >
           Add this flight
         </button>
@@ -290,14 +290,14 @@ export function ScreenshotIngest({
   return (
     <div className="space-y-4">
       {configured === false && (
-        <div className="rounded-xl bg-amber-50 p-4 text-sm text-amber-800">
+        <div className="rounded-md border-2 border-amber bg-card p-4 text-sm text-ink">
           <p className="font-medium">Screenshot parsing is not configured yet.</p>
           <p className="mt-1">
-            Set <code className="rounded bg-amber-100 px-1">VISION_BASE_URL</code>,{" "}
-            <code className="rounded bg-amber-100 px-1">VISION_API_KEY</code> and{" "}
-            <code className="rounded bg-amber-100 px-1">VISION_MODEL</code> in{" "}
-            <code className="rounded bg-amber-100 px-1">apps/web/.env.local</code> (see{" "}
-            <code className="rounded bg-amber-100 px-1">.env.example</code>) and restart the dev server.
+            Set <code className="rounded bg-cream px-1 font-mono">VISION_BASE_URL</code>,{" "}
+            <code className="rounded bg-cream px-1 font-mono">VISION_API_KEY</code> and{" "}
+            <code className="rounded bg-cream px-1 font-mono">VISION_MODEL</code> in{" "}
+            <code className="rounded bg-cream px-1 font-mono">apps/web/.env.local</code> (see{" "}
+            <code className="rounded bg-cream px-1 font-mono">.env.example</code>) and restart the dev server.
             Manual entry always works without it.
           </p>
         </div>
@@ -317,11 +317,11 @@ export function ScreenshotIngest({
           }}
           onClick={() => inputRef.current?.click()}
           className={`cursor-pointer rounded-xl border-2 border-dashed p-8 text-center transition-colors ${
-            dragOver ? "border-sky-400 bg-sky-50" : "border-slate-300 hover:border-sky-300 hover:bg-slate-50"
+            dragOver ? "border-ink bg-cream" : "border-line hover:border-ink hover:bg-paper"
           }`}
         >
           <p className="font-medium">Drop booking screenshots here</p>
-          <p className="mt-1 text-sm text-slate-500">
+          <p className="mt-1 text-sm text-ink-soft">
             Confirmations, e-tickets, check-in screens — PNG or JPG, up to 8 at once.
           </p>
           <input
@@ -343,7 +343,7 @@ export function ScreenshotIngest({
           {previews.map((url, i) => (
             <div key={url} className="relative">
               {/* eslint-disable-next-line @next/next/no-img-element */}
-              <img src={url} alt={`screenshot ${i + 1}`} className="h-24 w-36 rounded-lg border border-slate-200 object-cover" />
+              <img src={url} alt={`screenshot ${i + 1}`} className="h-24 w-36 rounded-md border border-ink object-cover" />
               <button
                 onClick={() => {
                   URL.revokeObjectURL(url);
@@ -351,7 +351,7 @@ export function ScreenshotIngest({
                   setFiles(files.filter((_, j) => j !== i));
                   setPreviews(previews.filter((_, j) => j !== i));
                 }}
-                className="absolute -right-1.5 -top-1.5 rounded-full bg-slate-800 px-1.5 text-xs text-white"
+                className="absolute -right-1.5 -top-1.5 rounded-full bg-ink px-1.5 text-xs font-bold text-paper"
                 aria-label="Remove image"
               >
                 ✕
@@ -361,17 +361,17 @@ export function ScreenshotIngest({
         </div>
       )}
 
-      {error && <div className="rounded-xl bg-red-50 p-4 text-sm text-red-700">{error}</div>}
+      {error && <div className="rounded-md border-2 border-crimson bg-card p-4 text-sm text-crimson">{error}</div>}
 
       {results.length === 0 && (
         <div className="flex items-center justify-end gap-2">
-          <button onClick={onCancel} className="rounded-lg px-4 py-2 text-sm text-slate-600 hover:bg-slate-100">
+          <button onClick={onCancel} className="btn">
             Cancel
           </button>
           <button
             onClick={() => void parse()}
             disabled={configured === false || files.length === 0 || parsing}
-            className="rounded-lg bg-sky-600 px-4 py-2 text-sm font-medium text-white hover:bg-sky-700 disabled:cursor-not-allowed disabled:opacity-40"
+            className="btn btn-primary"
           >
             {parsing ? "Reading screenshots…" : `Extract flights${files.length > 0 ? ` from ${files.length}` : ""}`}
           </button>
@@ -380,7 +380,7 @@ export function ScreenshotIngest({
 
       {results.length > 0 && (
         <div className="space-y-4">
-          <p className="text-sm text-slate-600">
+          <p className="text-sm text-ink-soft">
             Found {results.length} flight{results.length === 1 ? "" : "s"}. Check the amber and red fields, then
             add them to your trip.
           </p>
@@ -388,13 +388,13 @@ export function ScreenshotIngest({
             <ReviewRow key={i} result={r} edits={edits[i] ?? {}} onEdit={(patch) => setEdits({ ...edits, [i]: { ...edits[i], ...patch } })} onAdd={() => addRow(i)} />
           ))}
           <div className="flex items-center justify-between">
-            <button onClick={onCancel} className="rounded-lg px-4 py-2 text-sm text-slate-600 hover:bg-slate-100">
+            <button onClick={onCancel} className="btn">
               Close
             </button>
             <button
               onClick={addAll}
               disabled={validCount === 0}
-              className="rounded-lg bg-sky-600 px-4 py-2 text-sm font-medium text-white hover:bg-sky-700 disabled:cursor-not-allowed disabled:opacity-40"
+              className="btn btn-primary"
             >
               Add {validCount} flight{validCount === 1 ? "" : "s"} to trip
             </button>

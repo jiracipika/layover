@@ -14,7 +14,7 @@ export default function TripPage() {
   useEffect(() => setMounted(true), []);
 
   if (!mounted) {
-    return <div className="mx-auto max-w-3xl px-6 py-16 text-slate-400">Loading…</div>;
+    return <div className="mx-auto max-w-3xl px-6 py-16 text-ink-soft">Loading…</div>;
   }
 
   const trip = store.trips.find((t) => t.id === params.id);
@@ -22,11 +22,11 @@ export default function TripPage() {
     return (
       <main className="mx-auto max-w-3xl px-6 py-16">
         <p className="text-lg">Trip not found.</p>
-        <p className="mt-2 text-sm text-slate-500">
+        <p className="mt-2 text-sm text-ink-soft">
           It may live in another browser profile, or was deleted. Trips are stored locally in this
           browser — use a JSON backup to move them.
         </p>
-        <Link href="/" className="mt-4 inline-block text-sky-600 hover:underline">
+        <Link href="/" className="mt-4 inline-block text-crimson hover:underline">
           ← Back to trips
         </Link>
       </main>

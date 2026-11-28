@@ -21,10 +21,11 @@ import { WarningsPanel } from "./WarningsPanel";
 
 type ModalState = { type: "add" } | { type: "edit"; leg: FlightLeg } | { type: "shots" } | null;
 
-const btn =
-  "rounded-lg border border-slate-300 bg-white px-3 py-1.5 text-sm font-medium text-slate-700 hover:border-sky-300 hover:text-sky-700";
-const btnPrimary =
-  "rounded-lg bg-sky-600 px-3 py-1.5 text-sm font-medium text-white hover:bg-sky-700";
+const btn = "btn";
+const btnPrimary = "btn btn-primary";
+
+/** Header pills: solid ink outline, filled only where the number matters. */
+const pill = "rounded-sm border border-ink px-2.5 py-0.5 font-display text-sm font-bold tracking-wide";
 
 export function TripView({ tripId }: { tripId: string }) {
   const store = useTrips();
@@ -48,53 +49,56 @@ export function TripView({ tripId }: { tripId: string }) {
   const fileName = trip.title.replace(/[^a-z0-9]+/gi, "-").toLowerCase() || "trip";
 
   return (
-    <main className="mx-auto max-w-3xl px-6 py-10">
+    <main className="mx-auto max-w-3xl px-6 py-8">
       <div className="no-print mb-4">
-        <Link href="/" className="text-sm text-slate-500 hover:text-sky-700">
-          ← All trips
+        <Link href="/" className="btn-ghost">
+          ‹ All trips
         </Link>
       </div>
 
-      <header className="print-card mb-6 rounded-2xl border border-slate-200 bg-white p-5 shadow-sm">
-        <input
-          defaultValue={trip.title}
-          onBlur={(e) => store.renameTrip(tripId, e.target.value)}
-          className="w-full rounded-lg border border-transparent px-1 py-0.5 text-2xl font-bold outline-none hover:border-slate-200 focus:border-sky-400"
-          aria-label="Trip title"
-        />
-        <div className="mt-1 font-mono text-lg text-slate-700">
-          {summary.route.join(" → ") || "—"}
-        </div>
-        <div className="mt-3 flex flex-wrap gap-2 text-xs">
-          <span className="rounded-full bg-slate-100 px-2.5 py-1 font-medium text-slate-700">
-            {summary.legCount} flight{summary.legCount === 1 ? "" : "s"}
-          </span>
-          <span className="rounded-full bg-sky-50 px-2.5 py-1 text-sky-700">
-            in air {formatDuration(summary.totalFlightMinutes)}
-          </span>
-          {summary.totalLayoverMinutes > 0 && (
-            <span className="rounded-full bg-slate-100 px-2.5 py-1 text-slate-600">
-              on ground {formatDuration(summary.totalLayoverMinutes)}
+      {/* Trip header: the ticket jacket, with the airmail edge. */}
+      <header className="print-card ticket mb-6 overflow-hidden">
+        <div className="airmail h-3" aria-hidden />
+        <div className="p-5 sm:p-6">
+          <input
+            defaultValue={trip.title}
+            onBlur={(e) => store.renameTrip(tripId, e.target.value)}
+            className="w-full rounded-md border border-transparent bg-transparent px-1 py-0.5 font-display text-3xl font-bold leading-tight text-ink outline-none hover:border-line focus:border-crimson sm:text-5xl"
+            aria-label="Trip title"
+          />
+          <div className="mt-2 px-1 font-mono text-base text-ink-soft">
+            {summary.route.join(" > ") || "—"}
+          </div>
+          <div className="mt-4 flex flex-wrap gap-2">
+            <span className={`${pill} bg-card`}>
+              {summary.legCount} flight{summary.legCount === 1 ? "" : "s"}
             </span>
-          )}
-          {Object.entries(summary.costByCurrency).map(([cur, amt]) => (
-            <span key={cur} className="rounded-full bg-emerald-50 px-2.5 py-1 text-emerald-700">
-              {cur} {amt.toLocaleString()}
+            <span className={`${pill} bg-post text-paper`}>
+              in air {formatDuration(summary.totalFlightMinutes)}
             </span>
-          ))}
-          {summary.warningCount > 0 && (
-            <span className="rounded-full bg-amber-50 px-2.5 py-1 text-amber-700">
-              {summary.warningCount} layover warning{summary.warningCount === 1 ? "" : "s"}
-            </span>
-          )}
-          {summary.issueCount > 0 && (
-            <span className="rounded-full bg-red-50 px-2.5 py-1 text-red-700">
-              {summary.issueCount} problem{summary.issueCount === 1 ? "" : "s"}
-            </span>
-          )}
-        </div>
+            {summary.totalLayoverMinutes > 0 && (
+              <span className={`${pill} bg-card`}>
+                on ground {formatDuration(summary.totalLayoverMinutes)}
+              </span>
+            )}
+            {Object.entries(summary.costByCurrency).map(([cur, amt]) => (
+              <span key={cur} className={`${pill} bg-teal text-paper`}>
+                {cur} {amt.toLocaleString()}
+              </span>
+            ))}
+            {summary.warningCount > 0 && (
+              <span className={`${pill} bg-amber text-paper`}>
+                {summary.warningCount} layover warning{summary.warningCount === 1 ? "" : "s"}
+              </span>
+            )}
+            {summary.issueCount > 0 && (
+              <span className={`${pill} bg-crimson text-paper`}>
+                {summary.issueCount} problem{summary.issueCount === 1 ? "" : "s"}
+              </span>
+            )}
+          </div>
 
-        <div className="no-print mt-4 flex flex-wrap gap-2">
+          <div className="no-print mt-5 flex flex-wrap gap-2">
           <button className={btnPrimary} onClick={() => setModal({ type: "add" })}>
             + Add flight
           </button>
@@ -127,6 +131,7 @@ export function TripView({ tripId }: { tripId: string }) {
           <button className={btn} onClick={() => window.print()} disabled={legs.length === 0}>
             Print
           </button>
+          </div>
         </div>
       </header>
 
@@ -137,9 +142,9 @@ export function TripView({ tripId }: { tripId: string }) {
       )}
 
       {legs.length === 0 ? (
-        <div className="rounded-2xl border border-dashed border-slate-300 bg-white/60 p-10 text-center">
-          <p className="text-lg font-medium">No flights yet.</p>
-          <p className="mx-auto mt-2 max-w-md text-sm text-slate-500">
+        <div className="rounded-lg border-2 border-dashed border-line bg-card p-10 text-center">
+          <p className="font-display text-3xl font-bold">No flights yet.</p>
+          <p className="mx-auto mt-2 max-w-md text-sm text-ink-soft">
             Add each ticket you booked as a separate flight — even across airlines and sites. Layover
             will chain them, do the timezone math, and warn you about tight or broken connections.
           </p>
@@ -161,6 +166,7 @@ export function TripView({ tripId }: { tripId: string }) {
                 <LegCard
                   leg={leg}
                   index={index}
+                  pos={i}
                   onEdit={() => setModal({ type: "edit", leg })}
                   onDelete={() => store.removeLeg(tripId, leg.id)}
                   onMove={(dir) => store.moveLeg(tripId, leg.id, dir)}

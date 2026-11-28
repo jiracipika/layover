@@ -9,3 +9,5 @@ next-env.d.ts
 downloads/
 .DS_Store
 .mimosa/
+.vercel
+.env*
