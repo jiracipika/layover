@@ -5,6 +5,7 @@ import {
   sharedAirlineIndex,
   sharedAirportIndex,
 } from "@layover/core";
+import { clientIp, rateLimited } from "@/lib/rateLimit";
 
 /**
  * Flight-number route lookup, backed by the free, keyless adsbdb callsign API.
@@ -83,17 +84,6 @@ function cacheSet(callsign: string, data: LookupOk) {
   cache.set(callsign, { at: Date.now(), data });
 }
 
-const hits = new Map<string, number[]>();
-
-function rateLimited(ip: string): boolean {
-  const now = Date.now();
-  const window = (hits.get(ip) ?? []).filter((t) => now - t < 60_000);
-  window.push(now);
-  hits.set(ip, window);
-  if (hits.size > 10_000) hits.clear();
-  return window.length > 30;
-}
-
 function toRouteAirport(
   a: z.infer<typeof AIRPORT_SCHEMA>,
 ): RouteAirport {
@@ -109,8 +99,8 @@ function toRouteAirport(
 }
 
 export async function GET(req: Request) {
-  const ip = req.headers.get("x-forwarded-for")?.split(",")[0]?.trim() || "local";
-  if (rateLimited(ip)) {
+  const ip = clientIp(req);
+  if (rateLimited(`flight:${ip}`, 30)) {
     return NextResponse.json({ ok: false, error: "Too many lookups - slow down a moment." }, { status: 429 });
   }
 

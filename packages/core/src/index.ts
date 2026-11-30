@@ -6,3 +6,7 @@ export * from "./layover";
 export * from "./validate";
 export * from "./parse";
 export * from "./ics";
+export * from "./itinerary";
+export * from "./share";
+export * from "./bytes";
+export * from "./wallet";

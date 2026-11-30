@@ -6,6 +6,7 @@ import type { FlightLeg } from "@layover/core";
 import {
   computeLayovers,
   formatDuration,
+  nightsPerStop,
   sharedAirportIndex,
   tripSummary,
   tripToIcs,
@@ -17,9 +18,15 @@ import { LayoverCard } from "./LayoverCard";
 import { LegCard } from "./LegCard";
 import { Modal } from "./Modal";
 import { ScreenshotIngest } from "./ScreenshotIngest";
+import { ShareModal } from "./ShareModal";
 import { WarningsPanel } from "./WarningsPanel";
 
-type ModalState = { type: "add" } | { type: "edit"; leg: FlightLeg } | { type: "shots" } | null;
+type ModalState =
+  | { type: "add" }
+  | { type: "edit"; leg: FlightLeg }
+  | { type: "shots" }
+  | { type: "share" }
+  | null;
 
 const btn = "btn";
 const btnPrimary = "btn btn-primary";
@@ -37,6 +44,7 @@ export function TripView({ tripId }: { tripId: string }) {
   const layovers = useMemo(() => computeLayovers(legs, index), [legs, index]);
   const issues = useMemo(() => (trip ? validateTrip(trip, index) : []), [trip, index]);
   const summary = useMemo(() => (trip ? tripSummary(trip, index) : null), [trip, index]);
+  const stays = useMemo(() => (trip ? nightsPerStop(trip, index) : []), [trip, index]);
 
   if (!trip || !summary) return null;
 
@@ -105,6 +113,9 @@ export function TripView({ tripId }: { tripId: string }) {
           <button className={btn} onClick={() => setModal({ type: "shots" })}>
             From screenshots
           </button>
+          <button className={btn} onClick={() => setModal({ type: "share" })}>
+            Share trip
+          </button>
           <button
             className={btn}
             onClick={() => store.sortByDeparture(tripId)}
@@ -134,6 +145,26 @@ export function TripView({ tripId }: { tripId: string }) {
           </div>
         </div>
       </header>
+
+      {/* Hotel nights per stop: local midnights between landing and the next take-off. */}
+      {stays.length > 0 && (
+        <section className="ticket mb-6 flex flex-wrap items-center gap-x-6 gap-y-3 p-4 sm:p-5" aria-label="Where you sleep">
+          <h2 className="font-display text-2xl font-bold leading-none">Where you sleep</h2>
+          <ul className="flex flex-wrap gap-x-5 gap-y-2">
+            {stays.map((s) => (
+              <li key={s.iata + s.arriveLegId} className="flex items-baseline gap-1.5">
+                <span className="font-display text-2xl font-semibold text-post">{s.city}</span>
+                <span className="text-sm text-ink-soft">
+                  {s.nights} night{s.nights === 1 ? "" : "s"}
+                </span>
+              </li>
+            ))}
+          </ul>
+          <span className="ml-auto font-mono text-xs text-ink-soft">
+            {stays.reduce((n, s) => n + s.nights, 0)} nights away
+          </span>
+        </section>
+      )}
 
       {issues.length > 0 && (
         <div className="mb-6">
@@ -167,6 +198,8 @@ export function TripView({ tripId }: { tripId: string }) {
                   leg={leg}
                   index={index}
                   pos={i}
+                  tripId={tripId}
+                  tripTitle={trip.title}
                   onEdit={() => setModal({ type: "edit", leg })}
                   onDelete={() => store.removeLeg(tripId, leg.id)}
                   onMove={(dir) => store.moveLeg(tripId, leg.id, dir)}
@@ -182,6 +215,7 @@ export function TripView({ tripId }: { tripId: string }) {
         </div>
       )}
 
+      {modal?.type === "share" && <ShareModal trip={trip} onClose={() => setModal(null)} />}
       {modal?.type === "add" && (
         <Modal title="Add flight" onClose={() => setModal(null)}>
           <FlightForm onSave={saveLeg} onCancel={() => setModal(null)} />

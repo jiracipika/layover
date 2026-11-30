@@ -69,6 +69,16 @@ export function formatLocal(instant: Date, tz: string): string {
   }).format(instant);
 }
 
+/** "1:30 PM" in the given timezone. */
+export function formatTime(instant: Date, tz: string): string {
+  return new Intl.DateTimeFormat("en-US", {
+    timeZone: tz,
+    hour: "numeric",
+    minute: "2-digit",
+    hour12: true,
+  }).format(instant);
+}
+
 /** Best-effort timezone abbreviation: "EST", "JST"; falls back to "UTC+09:00" style. */
 export function tzAbbrev(instant: Date, tz: string): string {
   const parts = new Intl.DateTimeFormat("en-US", {

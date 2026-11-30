@@ -34,6 +34,18 @@ describe("tripToIcs", () => {
     expect(ics).toContain("UID:trip-1-");
   });
 
+  it("adds a check-in reminder three hours before each departure", () => {
+    const t = mkTrip([mkLeg({ originIata: "YYZ", destIata: "ICN", depLocal: "2026-03-04T12:45", arrLocal: "2026-03-05T17:05", airline: "AC", flightNumber: "65" })]);
+    const ics = tripToIcs(t, index);
+    expect(ics).toContain("BEGIN:VALARM\r\nACTION:DISPLAY\r\n");
+    expect(ics).toContain("TRIGGER:-PT3H\r\nEND:VALARM\r\nEND:VEVENT");
+    expect(ics).toContain("AC65 departs in 3 hours - time to check in.");
+    // one alarm, nested inside the event
+    expect(ics.match(/BEGIN:VALARM/g)).toHaveLength(1);
+    expect(ics.indexOf("BEGIN:VALARM")).toBeGreaterThan(ics.indexOf("BEGIN:VEVENT"));
+    expect(ics.indexOf("END:VALARM")).toBeLessThan(ics.indexOf("END:VEVENT"));
+  });
+
   it("skips legs with unparseable datetimes instead of emitting garbage", () => {
     const t = mkTrip([
       mkLeg({ originIata: "YYZ", destIata: "ICN", depLocal: "2026-03-04T12:45", arrLocal: "2026-03-05T17:05" }),

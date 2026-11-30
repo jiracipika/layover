@@ -6,12 +6,14 @@ import {
   formatDuration,
   formatLocal,
   legArrUtc,
+  legDayShift,
   legDepUtc,
   legDurationMinutes,
   sharedAirlineIndex,
   tzAbbrev,
   type AirportIndex,
 } from "@layover/core";
+import { WalletButton } from "./WalletButton";
 
 const SOURCE_LABEL: Record<FlightLeg["source"], string> = {
   manual: "Manual",
@@ -34,6 +36,8 @@ export function LegCard({
   leg,
   index,
   pos = 0,
+  tripId,
+  tripTitle,
   onEdit,
   onDelete,
   onMove,
@@ -44,6 +48,8 @@ export function LegCard({
   index: AirportIndex;
   /** Position in the trip; only drives the print-in animation delay. */
   pos?: number;
+  tripId: string;
+  tripTitle: string;
   onEdit: () => void;
   onDelete: () => void;
   onMove: (dir: -1 | 1) => void;
@@ -66,6 +72,8 @@ export function LegCard({
 
   const flight = `${leg.airline ?? ""}${leg.flightNumber ? ` ${leg.flightNumber}` : ""}`.trim();
   const airlineName = leg.airline ? sharedAirlineIndex().get(leg.airline)?.name : undefined;
+  const dayShift = legDayShift(leg);
+  const arrivalLabel = `${arr && dest ? formatLocal(arr, dest.tz) : "—"}${dayShift && dayShift > 0 ? ` (+${dayShift} day${dayShift === 1 ? "" : "s"} later)` : dayShift && dayShift < 0 ? ` (${dayShift} day${dayShift === -1 ? "" : "s"})` : ""}`;
 
   return (
     <div
@@ -121,11 +129,20 @@ export function LegCard({
             </div>
           </div>
           <div className="text-right">
-            <div className="font-display text-xl font-semibold leading-none tabular-nums sm:text-2xl">
+            <div
+              className="font-display text-xl font-semibold leading-none tabular-nums sm:text-2xl"
+              aria-label={arrivalLabel}
+            >
               {arr && dest ? formatLocal(arr, dest.tz) : "—"}
+              {dayShift ? (
+                <span className="ml-1.5 inline-block -rotate-3 rounded-sm border-2 border-crimson px-1.5 align-middle font-display text-sm font-bold leading-tight text-crimson">
+                  {dayShift > 0 ? `+${dayShift}` : dayShift}d
+                </span>
+              ) : null}
             </div>
             <div className="mt-1 text-xs text-ink-soft">
               arrives · {arr && dest ? tzAbbrev(arr, dest.tz) : leg.destIata}
+              {dayShift ? ` · local day ${dayShift > 0 ? "+" : ""}${dayShift}` : ""}
             </div>
           </div>
         </div>
@@ -140,7 +157,7 @@ export function LegCard({
       </div>
 
       {/* Tear-off stub: bottom strip on phones, right column on wider screens. */}
-      <div className="relative flex items-center justify-between gap-3 border-t-2 border-dashed border-line px-4 py-4 md:flex-col md:items-stretch md:justify-center md:border-l-2 md:border-t-0">
+      <div className="relative flex flex-wrap items-center justify-between gap-3 border-t-2 border-dashed border-line px-4 py-4 md:flex-col md:flex-nowrap md:items-stretch md:justify-center md:border-l-2 md:border-t-0">
         <span className="ticket-notch -left-[11px] -top-[11px]" aria-hidden />
         <span
           className="ticket-notch -right-[11px] -top-[11px] md:-bottom-[11px] md:-left-[11px] md:right-auto md:top-auto"
@@ -161,6 +178,7 @@ export function LegCard({
         ) : (
           <div className="barcode hidden h-10 w-full md:block" aria-hidden />
         )}
+        <WalletButton tripId={tripId} tripTitle={tripTitle} leg={leg} />
       </div>
     </div>
   );

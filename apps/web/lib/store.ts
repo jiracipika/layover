@@ -121,6 +121,10 @@ export function useTrips() {
         legs: [...t.legs].sort((a, b) => (a.depLocal || "9999").localeCompare(b.depLocal || "9999")),
       }));
     },
+    /** Overwrite a trip with a version from elsewhere (a share link), keeping its id. */
+    replaceTrip(incoming: Trip) {
+      mutate(incoming.id, () => ({ ...incoming, updatedAt: new Date().toISOString() }));
+    },
     importTrips(incoming: Trip[]): number {
       const existing = getTrips();
       const ids = new Set(existing.map((t) => t.id));

@@ -24,7 +24,7 @@ export default function TripPage() {
         <p className="text-lg">Trip not found.</p>
         <p className="mt-2 text-sm text-ink-soft">
           It may live in another browser profile, or was deleted. Trips are stored locally in this
-          browser — use a JSON backup to move them.
+          browser — open the trip on the other device and use "Share trip" to send it here.
         </p>
         <Link href="/" className="mt-4 inline-block text-crimson hover:underline">
           ← Back to trips

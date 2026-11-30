@@ -63,6 +63,12 @@ export function tripToIcs(trip: Trip, index: AirportIndex): string {
       fold(`SUMMARY:${escapeIcs(summary)}`),
       fold(`LOCATION:${escapeIcs(origin ? `${origin.name} (${leg.originIata})` : leg.originIata)}`),
       fold(`DESCRIPTION:${escapeIcs(descLines.join("\n"))}`),
+      // Check-in nudge three hours before departure.
+      "BEGIN:VALARM",
+      "ACTION:DISPLAY",
+      fold(`DESCRIPTION:${escapeIcs(flight ? `${flight} departs in 3 hours - time to check in.` : "Your flight departs in 3 hours - time to check in.")}`),
+      "TRIGGER:-PT3H",
+      "END:VALARM",
       "END:VEVENT",
     );
   }
